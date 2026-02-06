@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Everything Will Happen — AI Bookshelf</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f0eb;
+      --text: rgba(0,0,0,0.85);
+      --text-secondary: rgba(0,0,0,0.55);
+      --accent: #2a5a3a;
+      --book-w: 140px;
+      --book-h: 210px;
+    }
+
+    html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    .hero {
+      padding: 3.5rem 2rem 2rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .hero h1 {
+      font-size: 2.8rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      margin-bottom: 0.4rem;
+    }
+
+    .hero .subtitle {
+      font-size: 1.15rem;
+      color: var(--text-secondary);
+      font-weight: 400;
+      margin-bottom: 1.5rem;
+      max-width: 620px;
+      line-height: 1.45;
+    }
+
+    .hero nav {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .hero nav a {
+      color: var(--text-secondary);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    /* ── Shelf Section ── */
+    .shelf-section {
+      max-width: 1200px;
+      margin: 0 auto 1.2rem;
+      padding: 0 2rem;
+    }
+
+    .shelf-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 0.8rem;
+      padding-left: 0.2rem;
+    }
+
+    /* ── The Shelf — always single row, scrollable ── */
+    .shelf {
+      position: relative;
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 0;
+      padding: 1.6rem 1.2rem 0;
+      overflow-x: auto;
+      overflow-y: visible;
+      -webkit-overflow-scrolling: touch;
+      align-items: flex-end;
+      padding-bottom: 0.6rem;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(0,0,0,0.12) transparent;
+    }
+
+    .shelf::-webkit-scrollbar { height: 4px; }
+    .shelf::-webkit-scrollbar-track { background: transparent; }
+    .shelf::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius: 2px; }
+
+    /* Shelf line — subtle bottom border */
+    .shelf-section::after {
+      content: '';
+      display: block;
+      height: 2px;
+      background: rgba(0,0,0,0.07);
+      border-radius: 1px;
+      margin-top: 0;
+    }
+
+    /* ── Book Card ── */
+    .book {
+      width: var(--book-w);
+      min-width: var(--book-w);
+      margin: 0 0.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      flex-shrink: 0;
+      cursor: pointer;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .book-cover-wrap {
+      width: var(--book-w);
+      height: var(--book-h);
+      perspective: 600px;
+      position: relative;
+    }
+
+    .book-cover {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 3px 6px 6px 3px;
+      box-shadow:
+        -4px 0 8px rgba(0,0,0,0.08),
+        2px 4px 12px rgba(0,0,0,0.15),
+        inset -2px 0 4px rgba(0,0,0,0.06);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      transform-origin: left center;
+      background: #ddd;
+    }
+
+    .book:hover .book-cover {
+      transform: rotateY(-12deg) translateX(4px);
+      box-shadow:
+        -6px 2px 14px rgba(0,0,0,0.12),
+        4px 6px 20px rgba(0,0,0,0.2),
+        inset -2px 0 4px rgba(0,0,0,0.06);
+    }
+
+    /* Spine edge */
+    .book-cover-wrap::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 2px;
+      bottom: 2px;
+      width: 4px;
+      background: linear-gradient(90deg, rgba(0,0,0,0.12), rgba(0,0,0,0.02));
+      border-radius: 3px 0 0 3px;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* ── Selected state ── */
+    .book.selected .book-cover-wrap::after {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border: 2.5px solid var(--accent);
+      border-radius: 5px 8px 8px 5px;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .book .check-badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    }
+
+    .book .check-badge svg {
+      width: 13px;
+      height: 13px;
+      stroke: #fff;
+      stroke-width: 2.5;
+      fill: none;
+    }
+
+    .book.selected .check-badge { display: flex; }
+
+    /* ── Tooltip ── */
+    .tooltip-layer {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 9000;
+    }
+
+    #active-tooltip {
+      position: fixed;
+      background: #1a1a1a;
+      color: #fff;
+      padding: 0.7rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      width: 220px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+      z-index: 9001;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+    }
+
+    #active-tooltip.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #active-tooltip::after {
+      content: '';
+      position: absolute;
+      border: 6px solid transparent;
+    }
+
+    #active-tooltip.arrow-down::after {
+      top: 100%;
+      left: var(--arrow-x, 50%);
+      transform: translateX(-50%);
+      border-top-color: #1a1a1a;
+    }
+
+    #active-tooltip.arrow-up::after {
+      bottom: 100%;
+      left: var(--arrow-x, 50%);
+      transform: translateX(-50%);
+      border-bottom-color: #1a1a1a;
+    }
+
+    #active-tooltip .tt-title {
+      font-weight: 600;
+      margin-bottom: 0.15rem;
+      font-size: 0.82rem;
+    }
+
+    #active-tooltip .tt-author {
+      color: rgba(255,255,255,0.6);
+      margin-bottom: 0.5rem;
+      font-size: 0.75rem;
+    }
+
+    #active-tooltip .tt-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    #active-tooltip .tt-actions a {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-decoration: none;
+      padding: 0.3rem 0.6rem;
+      border-radius: 4px;
+      transition: background 0.15s;
+      white-space: nowrap;
+      pointer-events: auto;
+    }
+
+    .btn-buy {
+      background: #fff;
+      color: #1a1a1a;
+    }
+
+    .btn-buy:hover { background: #e0e0e0; }
+
+    .btn-email {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .btn-email:hover { background: rgba(255,255,255,0.22); }
+
+    /* ── Fallback cover (no image) ── */
+    .fallback-cover {
+      width: 100%;
+      height: 100%;
+      border-radius: 3px 6px 6px 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.8rem;
+      text-align: center;
+      font-size: 0.7rem;
+      font-weight: 600;
+      line-height: 1.3;
+      color: #fff;
+      box-shadow:
+        -4px 0 8px rgba(0,0,0,0.08),
+        2px 4px 12px rgba(0,0,0,0.15),
+        inset -2px 0 4px rgba(0,0,0,0.06);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      transform-origin: left center;
+    }
+
+    .book:hover .fallback-cover {
+      transform: rotateY(-12deg) translateX(4px);
+      box-shadow:
+        -6px 2px 14px rgba(0,0,0,0.12),
+        4px 6px 20px rgba(0,0,0,0.2),
+        inset -2px 0 4px rgba(0,0,0,0.06);
+    }
+
+    /* ── Collection Tray ── */
+    .collection-tray {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #1a1a1a;
+      color: #fff;
+      transform: translateY(100%);
+      transition: transform 0.3s ease;
+      z-index: 8000;
+      box-shadow: 0 -4px 30px rgba(0,0,0,0.2);
+    }
+
+    .collection-tray.visible {
+      transform: translateY(0);
+    }
+
+    .tray-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0.9rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .tray-info {
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+
+    .tray-info span {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tray-actions {
+      display: flex;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    .tray-btn {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.45rem 1rem;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .tray-btn-clear {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .tray-btn-clear:hover { background: rgba(255,255,255,0.18); }
+
+    .tray-btn-email {
+      background: #fff;
+      color: #1a1a1a;
+    }
+
+    .tray-btn-email:hover { background: #e8e8e8; }
+
+    /* ── Footer ── */
+    .page-footer {
+      max-width: 1200px;
+      margin: 3rem auto 0;
+      padding: 2rem 2rem 3rem;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem 1.5rem;
+    }
+
+    /* extra bottom padding when tray is open */
+    body.tray-open .page-footer { padding-bottom: 5rem; }
+
+    .page-footer a {
+      color: var(--text-secondary);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) {
+      :root { --book-w: 120px; --book-h: 180px; }
+    }
+
+    @media (max-width: 600px) {
+      .hero { padding: 2rem 1.2rem 1.5rem; }
+      .hero h1 { font-size: 2rem; }
+      .shelf-section { padding: 0 1.2rem; }
+      .shelf { padding: 1.2rem 0.8rem 0; }
+      :root { --book-w: 105px; --book-h: 158px; }
+      .book { margin: 0 0.3rem; }
+      #active-tooltip { width: 180px; }
+      .page-footer { padding: 1.5rem 1.2rem 2.5rem; }
+      .tray-inner { padding: 0.8rem 1.2rem; flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="hero">
+    <h1>Everything Will Happen</h1>
+    <p class="subtitle">Design for AI, language, and augmentation. Hover on any cover for details. Click to collect books, then email yourself the list.</p>
+    <nav><a href="https://in-process.net">In Process Coaching</a> &nbsp;/&nbsp; <a href="https://in-process.net/library">Full Library</a></nav>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SHELF 1: AI & THE FUTURE OF TECHNOLOGY      -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="shelf-section">
+    <div class="shelf-label">AI &amp; The Future of Technology</div>
+    <div class="shelf" id="shelf-ai">
+      <div class="book" data-title="Rebooting AI" data-author="Gary Marcus & Ernest Davis" data-url="https://www.penguinrandomhouse.com/books/609978/rebooting-ai-by-gary-marcus-and-ernest-davis/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/B07MYLGQLB.01._SX300_.jpg" alt="Rebooting AI" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="The Big Nine" data-author="Amy Webb" data-url="https://www.publicaffairsbooks.com/titles/amy-webb/the-big-nine/9781541773745/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/1541773756.01._SX300_.jpg" alt="The Big Nine" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="The Fourth Industrial Revolution" data-author="Klaus Schwab" data-url="https://www.penguinrandomhouse.com/books/551710/the-fourth-industrial-revolution-by-klaus-schwab/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/1944835008.01._SX300_.jpg" alt="The Fourth Industrial Revolution" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="The Inevitable" data-author="Kevin Kelly" data-url="https://www.penguinrandomhouse.com/books/317372/the-inevitable-by-kevin-kelly/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0525428089.01._SX300_.jpg" alt="The Inevitable" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="Rise of the Robots" data-author="Martin Ford" data-url="https://www.basicbooks.com/titles/martin-ford/rise-of-the-robots/9780465040674/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0465097537.01._SX300_.jpg" alt="Rise of the Robots" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="What To Do When Machines Do Everything" data-author="Malcolm Frank, Paul Roehrig & Ben Pring" data-url="https://www.wiley.com/en-us/What+To+Do+When+Machines+Do+Everything-p-9781119278665">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/111927866X.01._SX300_.jpg" alt="What To Do When Machines Do Everything" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="The Industries of the Future" data-author="Alec Ross" data-url="https://www.simonandschuster.com/books/The-Industries-of-the-Future/Alec-Ross/9781476753669">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/1476753652.01._SX300_.jpg" alt="The Industries of the Future" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="What to Think About Machines That Think" data-author="John Brockman (ed.)" data-url="https://www.harpercollins.com/products/what-to-think-about-machines-that-think-john-brockman">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/006242565X.01._SX300_.jpg" alt="What to Think About Machines That Think" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SHELF 2: MIND, COGNITION & CONSCIOUSNESS   -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="shelf-section">
+    <div class="shelf-label">Mind, Cognition &amp; Consciousness</div>
+    <div class="shelf" id="shelf-mind">
+      <div class="book" data-title="Mind in Motion" data-author="Barbara Tversky" data-url="https://www.basicbooks.com/titles/barbara-tversky/mind-in-motion/9780465093076/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/046509306X.01._SX300_.jpg" alt="Mind in Motion" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="Conscious" data-author="Annaka Harris" data-url="https://www.harpercollins.com/products/conscious-annaka-harris">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0062906712.01._SX300_.jpg" alt="Conscious" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="How to Create a Mind" data-author="Ray Kurzweil" data-url="https://www.penguinrandomhouse.com/books/312510/how-to-create-a-mind-by-ray-kurzweil/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/1491518839.01._SX300_.jpg" alt="How to Create a Mind" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="On Intelligence" data-author="Jeff Hawkins & Sandra Blakeslee" data-url="https://us.macmillan.com/books/9780805078534/onintelligence/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0805078533.01._SX300_.jpg" alt="On Intelligence" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="Stumbling on Happiness" data-author="Daniel Gilbert" data-url="https://www.penguinrandomhouse.com/books/59967/stumbling-on-happiness-by-daniel-gilbert/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/1400077427.01._SX300_.jpg" alt="Stumbling on Happiness" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="Flow" data-author="Mihaly Csikszentmihalyi" data-url="https://www.harpercollins.com/products/flow-mihaly-csikszentmihalyi">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0061339202.01._SX300_.jpg" alt="Flow" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="The Undoing Project" data-author="Michael Lewis" data-url="https://wwnorton.com/books/9780393254594">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0393254593.01._SX300_.jpg" alt="The Undoing Project" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="Metaphors We Live By" data-author="George Lakoff & Mark Johnson" data-url="https://press.uchicago.edu/ucp/books/book/chicago/M/bo3637992.html">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0226468011.01._SX300_.jpg" alt="Metaphors We Live By" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SHELF 3: HUMANS & MACHINES                  -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="shelf-section">
+    <div class="shelf-label">Humans &amp; Machines</div>
+    <div class="shelf" id="shelf-human-machine">
+      <div class="book" data-title="You Are Not a Gadget" data-author="Jaron Lanier" data-url="https://www.penguinrandomhouse.com/books/97779/you-are-not-a-gadget-by-jaron-lanier/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0307389979.01._SX300_.jpg" alt="You Are Not a Gadget" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="The Big Disconnect" data-author="Catherine Steiner-Adair & Teresa H. Barker" data-url="https://www.harpercollins.com/products/the-big-disconnect-catherine-steiner-adairteresa-h-barker">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0062082434.01._SX300_.jpg" alt="The Big Disconnect" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="Reclaiming Conversation" data-author="Sherry Turkle" data-url="https://www.penguinrandomhouse.com/books/251748/reclaiming-conversation-by-sherry-turkle/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0143109790.01._SX300_.jpg" alt="Reclaiming Conversation" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="Machines of Loving Grace" data-author="John Markoff" data-url="https://www.harpercollins.com/products/machines-of-loving-grace-john-markoff">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0062266683.01._SX300_.jpg" alt="Machines of Loving Grace" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="The World Beyond Your Head" data-author="Matthew B. Crawford" data-url="https://us.macmillan.com/books/9780374535919/theworldbeyondyourhead">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0374535914.01._SX300_.jpg" alt="The World Beyond Your Head" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="The End of Average" data-author="Todd Rose" data-url="https://www.harpercollins.com/products/the-end-of-average-todd-rose">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0062358367.01._SX300_.jpg" alt="The End of Average" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SHELF 4: NETWORKS, SYSTEMS & COMPLEXITY     -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="shelf-section">
+    <div class="shelf-label">Networks, Systems &amp; Complexity</div>
+    <div class="shelf" id="shelf-systems">
+      <div class="book" data-title="Emergence" data-author="Steven Johnson" data-url="https://www.simonandschuster.com/books/Emergence/Steven-Johnson/9780684868769">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0684868768.01._SX300_.jpg" alt="Emergence" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="Scale" data-author="Geoffrey West" data-url="https://www.penguinrandomhouse.com/books/314049/scale-by-geoffrey-west/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/1594205582.01._SX300_.jpg" alt="Scale" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="Overcomplicated" data-author="Samuel Arbesman" data-url="https://www.penguinrandomhouse.com/books/317781/overcomplicated-by-samuel-arbesman/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/1591847761.01._SX300_.jpg" alt="Overcomplicated" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="The Square and the Tower" data-author="Niall Ferguson" data-url="https://www.penguinrandomhouse.com/books/549846/the-square-and-the-tower-by-niall-ferguson/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0735222916.01._SX300_.jpg" alt="The Square and the Tower" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="Big Mind" data-author="Geoff Mulgan" data-url="https://press.princeton.edu/books/hardcover/9780691170792/big-mind">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0691170797.01._SX300_.jpg" alt="Big Mind" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="The Diversity Bonus" data-author="Scott E. Page" data-url="https://press.princeton.edu/books/hardcover/9780691176886/the-diversity-bonus">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0691176884.01._SX300_.jpg" alt="The Diversity Bonus" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="The Silo Effect" data-author="Gillian Tett" data-url="https://www.simonandschuster.com/books/The-Silo-Effect/Gillian-Tett/9781451644746">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/1451644736.01._SX300_.jpg" alt="The Silo Effect" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="Whiplash" data-author="Joi Ito & Jeff Howe" data-url="https://www.hachettebookgroup.com/titles/joi-ito/whiplash/9781455544578/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/1455544590.01._SX300_.jpg" alt="Whiplash" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SHELF 5: IDEAS, CULTURE & MEANING           -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="shelf-section">
+    <div class="shelf-label">Ideas, Culture &amp; Meaning</div>
+    <div class="shelf" id="shelf-culture">
+      <div class="book" data-title="Alchemy" data-author="Rory Sutherland" data-url="https://www.harpercollins.com/products/alchemy-rory-sutherland">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/006238841X.01._SX300_.jpg" alt="Alchemy" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="The Hero and the Outlaw" data-author="Margaret Mark & Carol S. Pearson" data-url="https://www.mheducation.com/highered/product/hero-outlaw-building-extraordinary-brands-through-power-archetypes-mark-pearson/M9780071352168.html">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0071364153.01._SX300_.jpg" alt="The Hero and the Outlaw" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="Sensemaking" data-author="Christian Madsbjerg" data-url="https://www.hachettebookgroup.com/titles/christian-madsbjerg/sensemaking/9781478941217/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/031639324X.01._SX300_.jpg" alt="Sensemaking" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="The Ideas Industry" data-author="Daniel W. Drezner" data-url="https://global.oup.com/academic/product/the-ideas-industry-9780190264604">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0190264608.01._SX300_.jpg" alt="The Ideas Industry" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="Who Gets What and Why" data-author="Alvin E. Roth" data-url="https://www.harperacademic.com/book/9780544705289/who-gets-what-and-why/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0544705289.01._SX300_.jpg" alt="Who Gets What and Why" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="Myths to Live By" data-author="Joseph Campbell" data-url="https://www.penguinrandomhouse.com/books/323768/myths-to-live-by-by-joseph-campbell/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0140194614.01._SX300_.jpg" alt="Myths to Live By" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="You Belong to the Universe" data-author="Jonathon Keats" data-url="https://global.oup.com/academic/product/you-belong-to-the-universe-9780199338238">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/019933823X.01._SX300_.jpg" alt="You Belong to the Universe" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SHELF 6: INNOVATION & HISTORY               -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="shelf-section">
+    <div class="shelf-label">Innovation &amp; History</div>
+    <div class="shelf" id="shelf-innovation">
+      <div class="book" data-title="The Innovators" data-author="Walter Isaacson" data-url="https://www.simonandschuster.com/books/The-Innovators/Walter-Isaacson/9781476708706">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/147670869X.01._SX300_.jpg" alt="The Innovators" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="The Idea Factory" data-author="Jon Gertner" data-url="https://www.penguinrandomhouse.com/books/310735/the-idea-factory-by-jon-gertner/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0143122797.01._SX300_.jpg" alt="The Idea Factory" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="Turing's Cathedral" data-author="George Dyson" data-url="https://www.penguinrandomhouse.com/books/44425/turings-cathedral-by-george-dyson/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/1400075998.01._SX300_.jpg" alt="Turing's Cathedral" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="Enlightenment Now" data-author="Steven Pinker" data-url="https://www.penguinrandomhouse.com/books/317051/enlightenment-now-by-steven-pinker/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0525427570.01._SX300_.jpg" alt="Enlightenment Now" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="This Idea Must Die" data-author="John Brockman (ed.)" data-url="https://www.harpercollins.com/products/this-idea-must-die-john-brockman">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0062374346.01._SX300_.jpg" alt="This Idea Must Die" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+      <div class="book" data-title="The Jazz of Physics" data-author="Stephon Alexander" data-url="https://www.basicbooks.com/titles/stephon-alexander/the-jazz-of-physics/9780465093571/">
+        <div class="book-cover-wrap"><img class="book-cover" src="https://images-na.ssl-images-amazon.com/images/P/0465034993.01._SX300_.jpg" alt="The Jazz of Physics" onerror="makeFallback(this)"><div class="check-badge"><svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 5.5"/></svg></div></div>
+        <div class="book-tooltip"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="page-footer">
+    <a href="https://in-process.net">In Process Coaching</a>
+    <a href="https://nitzan.link" target="_blank">Nitzan H.</a>
+    <a href="https://in-process.net/contact-form">Contact</a>
+    <a href="https://bookshop.org/shop/future-of" target="_blank">BookShop</a>
+  </div>
+
+  <!-- Collection Tray -->
+  <div class="collection-tray" id="collection-tray">
+    <div class="tray-inner">
+      <div class="tray-info"><span id="tray-count">0</span> book(s) collected</div>
+      <div class="tray-actions">
+        <button class="tray-btn tray-btn-clear" onclick="clearCollection()">Clear</button>
+        <button class="tray-btn tray-btn-email" onclick="emailCollection()">Email my reading list</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Single shared tooltip element -->
+  <div id="active-tooltip"></div>
+
+  <script>
+    // ── Fallback covers ──
+    const palette = [
+      '#2a5a3a','#3d4f7c','#7c3d4f','#4f7c3d','#5a3d6b',
+      '#6b5a3d','#3d6b5a','#8b4513','#2f4f4f','#483d8b',
+      '#556b2f','#8b0000','#006d6f','#4a3728','#2e4057'
+    ];
+    let colorIdx = 0;
+
+    function makeFallback(img) {
+      const wrap = img.parentElement;
+      const book = wrap.closest('.book');
+      const title = book.dataset.title || '';
+      const div = document.createElement('div');
+      div.className = 'fallback-cover';
+      div.style.background = palette[colorIdx % palette.length];
+      colorIdx++;
+      div.textContent = title;
+      img.replaceWith(div);
+    }
+
+    // ── Collection state ──
+    const collected = new Map(); // key: "title||author", value: {title, author, url}
+    const tray = document.getElementById('collection-tray');
+    const trayCount = document.getElementById('tray-count');
+
+    function updateTray() {
+      trayCount.textContent = collected.size;
+      if (collected.size > 0) {
+        tray.classList.add('visible');
+        document.body.classList.add('tray-open');
+      } else {
+        tray.classList.remove('visible');
+        document.body.classList.remove('tray-open');
+      }
+    }
+
+    function clearCollection() {
+      collected.clear();
+      document.querySelectorAll('.book.selected').forEach(b => b.classList.remove('selected'));
+      updateTray();
+    }
+
+    function emailCollection() {
+      if (collected.size === 0) return;
+      let body = 'My reading list from Everything Will Happen:\n\n';
+      let i = 1;
+      collected.forEach(book => {
+        body += i + '. ' + book.title + ' — ' + book.author + '\n   ' + book.url + '\n\n';
+        i++;
+      });
+      body += 'Curated from in-process.net/library';
+      const subject = encodeURIComponent('My AI Reading List (' + collected.size + ' books)');
+      const mailBody = encodeURIComponent(body);
+      window.location.href = 'mailto:?subject=' + subject + '&body=' + mailBody;
+    }
+
+    // ── Tooltip ──
+    const tooltip = document.getElementById('active-tooltip');
+    let activeBook = null;
+    let hideTimeout = null;
+
+    function showTooltip(book) {
+      clearTimeout(hideTimeout);
+      activeBook = book;
+
+      const title = book.dataset.title;
+      const author = book.dataset.author;
+      const url = book.dataset.url;
+
+      const mailSubject = encodeURIComponent('Book reminder: ' + title);
+      const mailBody = encodeURIComponent('Reminding myself to check out "' + title + '" by ' + author + '.\n\n' + url);
+      const mailto = 'mailto:?subject=' + mailSubject + '&body=' + mailBody;
+
+      tooltip.innerHTML =
+        '<div class="tt-title">' + title + '</div>' +
+        '<div class="tt-author">' + author + '</div>' +
+        '<div class="tt-actions">' +
+          '<a href="' + url + '" target="_blank" class="btn-buy" onclick="event.stopPropagation()">Buy / Info</a>' +
+          '<a href="' + mailto + '" class="btn-email" onclick="event.stopPropagation()">Email to self</a>' +
+        '</div>';
+
+      // Position: measure tooltip height first
+      tooltip.className = '';
+      tooltip.style.visibility = 'hidden';
+      tooltip.classList.add('visible');
+
+      const coverWrap = book.querySelector('.book-cover-wrap');
+      const rect = coverWrap.getBoundingClientRect();
+      const tw = 220;
+      const pad = 12;
+      const th = tooltip.offsetHeight;
+
+      // Try above the book
+      let top = rect.top - th - 10;
+      let arrowClass = 'arrow-down';
+
+      // If goes above viewport, flip below
+      if (top < pad) {
+        top = rect.bottom + 10;
+        arrowClass = 'arrow-up';
+      }
+
+      // Horizontal: center on book, clamp to viewport
+      let left = rect.left + rect.width / 2 - tw / 2;
+      left = Math.max(pad, Math.min(left, window.innerWidth - tw - pad));
+
+      // Arrow points to book center
+      const arrowX = rect.left + rect.width / 2 - left;
+
+      tooltip.style.top = top + 'px';
+      tooltip.style.left = left + 'px';
+      tooltip.style.setProperty('--arrow-x', arrowX + 'px');
+      tooltip.className = arrowClass + ' visible';
+      tooltip.style.visibility = '';
+    }
+
+    function hideTooltip() {
+      hideTimeout = setTimeout(function() {
+        tooltip.classList.remove('visible');
+        activeBook = null;
+      }, 120);
+    }
+
+    // Keep tooltip alive when hovering over it
+    tooltip.addEventListener('mouseenter', function() {
+      clearTimeout(hideTimeout);
+    });
+    tooltip.addEventListener('mouseleave', function() {
+      hideTooltip();
+    });
+
+    // ── Wire up each book ──
+    document.querySelectorAll('.book').forEach(function(book) {
+      // Hover for tooltip
+      book.addEventListener('mouseenter', function() { showTooltip(book); });
+      book.addEventListener('mouseleave', function() { hideTooltip(); });
+
+      // Click to collect/uncollect
+      book.addEventListener('click', function(e) {
+        // Don't toggle if clicking a link inside tooltip
+        if (e.target.closest('a')) return;
+
+        const key = book.dataset.title + '||' + book.dataset.author;
+
+        if (collected.has(key)) {
+          collected.delete(key);
+          book.classList.remove('selected');
+        } else {
+          collected.set(key, {
+            title: book.dataset.title,
+            author: book.dataset.author,
+            url: book.dataset.url
+          });
+          book.classList.add('selected');
+        }
+        updateTray();
+      });
+    });
+  </script>
+
+</body>
+</html>
